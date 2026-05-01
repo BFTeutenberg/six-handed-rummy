@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Six Handed Rummy</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f2eff6;
+    --surface: #ffffff;
+    --surface2: #f7f4fb;
+    --green: #5b2d82;
+    --green-mid: #7340a0;
+    --green-light: #ede6f7;
+    --gold: #b8860b;
+    --gold-light: #d4a017;
+    --red: #c0392b;
+    --ink: #1a1a1a;
+    --ink2: #3d3d3d;
+    --muted: #888;
+    --border: #ddd5ea;
+    --border-green: rgba(91,45,130,0.22);
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 4px 24px rgba(0,0,0,0.13);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body { background: var(--bg); font-family: 'Lato', sans-serif; color: var(--ink); min-height: 100vh; }
+
+  .container { max-width: 980px; margin: 0 auto; padding: 0 16px 80px; }
+
+  /* ── Header ── */
+  header { text-align: center; padding: 32px 0 20px; border-bottom: 2px solid var(--border-green); margin-bottom: 24px; }
+  .suit-row { font-size: 20px; letter-spacing: 14px; color: var(--green); margin-bottom: 6px; opacity: 0.5; }
+  h1 { font-family: 'Playfair Display', serif; font-size: clamp(1.9rem,5vw,3rem); font-weight: 900; color: var(--green); letter-spacing: 1px; }
+  .subtitle { font-size: 0.85rem; color: var(--muted); margin-top: 4px; font-weight: 300; letter-spacing: 0.5px; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; background: var(--surface); border-radius: 10px; padding: 4px; margin-bottom: 22px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .tab { flex: 1; padding: 10px; text-align: center; border-radius: 7px; cursor: pointer; font-family: 'Lato', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--muted); transition: all 0.2s; border: none; background: none; }
+  .tab.active { background: var(--green); color: #fff; box-shadow: 0 2px 8px rgba(45,106,79,0.28); }
+
+  /* ── Panels ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── Card ── */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 26px; box-shadow: var(--shadow); margin-bottom: 18px; }
+  .card-title { font-family: 'Playfair Display', serif; font-size: 1.2rem; color: var(--green); margin-bottom: 18px; }
+
+  /* ── Form fields ── */
+  .field-label { display: block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--green); margin-bottom: 6px; }
+  .field-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--ink); font-family: 'Lato', sans-serif; font-size: 0.95rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+  .field-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(45,106,79,0.1); }
+  .field-input::placeholder { color: #ccc; }
+  .field-textarea { resize: vertical; min-height: 72px; line-height: 1.5; }
+  .field-row { margin-bottom: 20px; }
+
+  /* ── Player list ── */
+  .players-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--green); margin-bottom: 10px; }
+  .player-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .player-row { display: flex; align-items: center; gap: 8px; }
+  .player-num-badge { width: 24px; height: 24px; border-radius: 50%; background: var(--green-light); color: var(--green); font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .player-input-wrap { position: relative; flex: 1; }
+  .player-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; color: var(--ink); font-family: 'Lato', sans-serif; font-size: 0.93rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+  .player-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(45,106,79,0.1); }
+  .player-input::placeholder { color: #ccc; }
+  .remove-player-btn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; display: flex; align-items: center; justify-content: center; transition: all 0.18s; flex-shrink: 0; }
+  .remove-player-btn:hover { border-color: var(--red); color: var(--red); background: #fff0f0; }
+  .add-player-btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 8px; border: 1.5px dashed var(--border-green); background: var(--green-light); color: var(--green); font-family: 'Lato', sans-serif; font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: all 0.18s; margin-bottom: 20px; }
+  .add-player-btn:hover { border-color: var(--green); background: #d4eddf; }
+  .add-player-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Buttons ── */
+  .btn { display: inline-flex; align-items: center; gap: 7px; padding: 11px 22px; border-radius: 8px; border: none; cursor: pointer; font-family: 'Lato', sans-serif; font-size: 0.9rem; font-weight: 700; transition: all 0.18s; }
+  .btn-green { background: var(--green); color: #fff; box-shadow: 0 3px 10px rgba(45,106,79,0.22); }
+  .btn-green:hover { background: var(--green-mid); transform: translateY(-1px); }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--ink2); }
+  .btn-outline:hover { border-color: var(--green); color: var(--green); }
+  .btn-sm { padding: 7px 14px; font-size: 0.83rem; }
+
+  /* ── Round header ── */
+  .round-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+  .round-title { font-family: 'Playfair Display', serif; font-size: 1.2rem; color: var(--green); }
+  .round-pips { display: flex; gap: 6px; align-items: center; }
+  .pip { width: 11px; height: 11px; border-radius: 50%; background: #ddd; border: 1.5px solid var(--border); transition: all 0.3s; }
+  .pip.done { background: var(--green); border-color: var(--green); }
+  .pip.current { background: var(--gold-light); border-color: var(--gold); box-shadow: 0 0 6px rgba(212,160,23,0.45); }
+
+  /* ── Legend ── */
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); margin-bottom: 14px; padding: 9px 14px; background: var(--surface); border-radius: 8px; border: 1px solid var(--border); }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .leg-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  /* ── Notes strip on game screen ── */
+  .notes-strip {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: #fffef5; border: 1px solid #e8e0c8;
+    border-radius: 10px; padding: 10px 14px; margin-bottom: 14px;
+    font-size: 0.85rem; color: var(--ink2);
+  }
+  .notes-strip-label { font-size: 0.72rem; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; margin-top: 1px; }
+  .notes-strip-text { flex: 1; white-space: pre-wrap; word-break: break-word; line-height: 1.5; }
+  .notes-edit-btn { font-size: 0.75rem; color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 5px; padding: 2px 8px; cursor: pointer; font-family: 'Lato', sans-serif; font-weight: 700; transition: all 0.18s; white-space: nowrap; flex-shrink: 0; }
+  .notes-edit-btn:hover { color: var(--green); border-color: var(--green); background: var(--green-light); }
+
+  /* ── Score Table ── */
+  .score-table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 14px; box-shadow: var(--shadow); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); min-width: 360px; }
+  thead tr { background: var(--green); }
+  th { font-family: 'Lato', sans-serif; font-weight: 700; font-size: 0.74rem; letter-spacing: 0.5px; text-transform: uppercase; color: rgba(255,255,255,0.9); padding: 11px 12px; text-align: center; white-space: nowrap; }
+  th.player-th { text-align: left; }
+  td { padding: 10px 12px; text-align: center; font-size: 0.91rem; border-top: 1px solid #f0ece4; color: var(--ink2); }
+  td.player-td { text-align: left; font-weight: 700; color: var(--ink); }
+  tr:nth-child(even) td { background: #faf8f5; }
+  tr:hover td { background: #f0f9f4; }
+  td.zero-bonus { color: var(--green-mid); font-weight: 700; }
+  td.total-cell { font-weight: 700; font-size: 0.95rem; }
+  td.leader { color: var(--green); font-weight: 700; }
+
+  /* ── Sticky first & last columns ── */
+  /* First column (Player) */
+  th:first-child, td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+  th:first-child { background: var(--green); }
+  td:first-child { background: var(--surface); }
+  tr:nth-child(even) td:first-child { background: #faf8f5; }
+  tr:hover td:first-child { background: #f0f9f4; }
+
+  /* Last column (Total) */
+  th:last-child, td:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+  }
+  th:last-child { background: var(--green); }
+  td:last-child { background: var(--surface); }
+  tr:nth-child(even) td:last-child { background: #faf8f5; }
+  tr:hover td:last-child { background: #f0f9f4; }
+
+  /* Shadow divider on sticky columns when scrolled */
+  th:first-child, td:first-child { box-shadow: 2px 0 4px rgba(0,0,0,0.06); }
+  th:last-child,  td:last-child  { box-shadow: -2px 0 4px rgba(0,0,0,0.06); }
+
+  /* ── Player autocomplete dropdown ── */
+  .player-input-wrap { position: relative; flex: 1; }
+  .autocomplete-list {
+    position: absolute; bottom: 100%; top: auto; left: 0; right: 0; z-index: 200;
+    background: var(--surface); border: 1px solid var(--border);
+    border-bottom: none; border-radius: 8px 8px 0 0;
+    box-shadow: 0 -4px 12px rgba(0,0,0,0.1);
+    max-height: 160px; overflow-y: auto;
+  }
+  .autocomplete-item {
+    padding: 8px 12px; font-size: 0.9rem; cursor: pointer; color: var(--ink2);
+    transition: background 0.15s;
+  }
+  .autocomplete-item:hover { background: var(--green-light); color: var(--green); }
+
+  /* ── Dealer badge ── */
+  .dealer-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #fff8e6; border: 1px solid #e8c878;
+    color: #7a5c00; border-radius: 20px;
+    padding: 3px 10px; font-size: 0.78rem; font-weight: 700;
+    letter-spacing: 0.3px; white-space: nowrap;
+  }
+  .dealer-badge .card-icon { font-size: 0.9rem; }
+
+  /* ── Round objective ── */
+  .round-objective {
+    background: var(--green-light);
+    border: 1px solid var(--border-green);
+    border-radius: 9px;
+    padding: 9px 14px;
+    margin-bottom: 14px;
+    font-size: 0.88rem;
+    color: var(--green);
+    font-weight: 700;
+  }
+  .round-objective .obj-text {
+    font-weight: 400;
+    color: var(--ink2);
+  }
+  /* ── Current round column highlight (not sticky — avoids overlap) ── */
+  th.current-col { background: #5a8a6a; }
+  td.current-col { background: #fffef0; box-shadow: inset 0 0 0 1.5px var(--gold-light); }
+
+  /* ── Score input ── */
+  .round-score-input { width: 66px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 6px; color: var(--ink); font-family: 'Lato', sans-serif; font-size: 0.9rem; text-align: center; outline: none; transition: border-color 0.2s; }
+  .round-score-input:focus { border-color: var(--green); }
+  .entry-td { background: #fffef5 !important; }
+
+  .edit-round-btn { padding: 3px 9px; font-size: 0.73rem; border-radius: 5px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-family: 'Lato', sans-serif; font-weight: 700; transition: all 0.18s; }
+  .edit-round-btn:hover { color: var(--green); border-color: var(--green); background: var(--green-light); }
+
+  /* ── Confirm/action boxes ── */
+  .confirm-box { background: #fff8f0; border: 1px solid #f0c090; border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; display: none; }
+  .confirm-box.show { display: block; }
+  .confirm-box p { margin-bottom: 12px; font-size: 0.92rem; }
+  .actions-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+  /* ── Standings ── */
+  .standing-badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 0.73rem; font-weight: 700; }
+  .badge-1 { background: #fff3cd; color: #856404; }
+  .badge-2 { background: #e9ecef; color: #555; }
+  .badge-3 { background: #fde8de; color: #a0522d; }
+
+  /* ── Archive ── */
+  .archive-empty { text-align: center; padding: 60px 20px; color: var(--muted); font-style: italic; }
+  .archive-game { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 14px; overflow: hidden; box-shadow: var(--shadow); }
+  .archive-header { display: flex; justify-content: space-between; align-items: center; padding: 13px 18px; background: var(--surface2); cursor: pointer; gap: 12px; border-bottom: 1px solid var(--border); }
+  .archive-header:hover { background: var(--green-light); }
+  .archive-title { font-family: 'Playfair Display', serif; color: var(--green); font-size: 0.97rem; }
+  .archive-meta { font-size: 0.79rem; color: var(--muted); margin-top: 2px; }
+  .archive-chevron { color: var(--green); transition: transform 0.2s; font-size: 10px; }
+  .archive-game.open .archive-chevron { transform: rotate(180deg); }
+  .archive-body { display: none; padding: 16px; overflow-x: auto; }
+  .archive-game.open .archive-body { display: block; }
+  .archive-winner-row { display: flex; align-items: center; gap: 10px; padding: 8px 0 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; flex-wrap: wrap; }
+  .archive-winner-label { font-size: 0.83rem; color: var(--muted); }
+  .archive-winner-name { font-family: 'Playfair Display', serif; color: var(--green); font-size: 1.05rem; }
+  .archive-location { font-size: 0.8rem; color: var(--muted); }
+  .archive-notes { font-size: 0.82rem; color: var(--ink2); font-style: italic; margin-top: 8px; padding: 8px 10px; background: #fffef5; border-radius: 6px; border: 1px solid #e8e0c8; white-space: pre-wrap; word-break: break-word; }
+  .delete-archive-btn { padding: 4px 10px; font-size: 0.76rem; border-radius: 5px; border: 1px solid #f0c0c0; background: transparent; color: var(--red); cursor: pointer; font-family: 'Lato', sans-serif; font-weight: 700; transition: all 0.18s; }
+  .delete-archive-btn:hover { background: var(--red); color: white; }
+
+  /* ── Toast ── */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--green); color: #fff; padding: 11px 22px; border-radius: 30px; font-size: 0.88rem; font-weight: 700; z-index: 999; transition: transform 0.3s; pointer-events: none; box-shadow: 0 4px 16px rgba(45,106,79,0.35); }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── Modals ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.38); z-index: 500; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: var(--surface); border-radius: 14px; padding: 26px; width: 100%; max-width: 420px; box-shadow: var(--shadow-lg); max-height: 90vh; overflow-y: auto; }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 1.15rem; color: var(--green); margin-bottom: 6px; }
+  .modal-hint { font-size: 0.79rem; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+  .modal-player-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid #f0ece4; }
+  .modal-player-name { flex: 1; font-weight: 700; font-size: 0.92rem; }
+  .modal-input { width: 80px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 7px 8px; font-family: 'Lato', sans-serif; font-size: 0.93rem; text-align: center; outline: none; color: var(--ink); transition: border-color 0.2s; }
+  .modal-input:focus { border-color: var(--green); }
+  .modal-textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--ink); font-family: 'Lato', sans-serif; font-size: 0.95rem; outline: none; resize: vertical; min-height: 90px; transition: border-color 0.2s, box-shadow 0.2s; }
+  .modal-textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(45,106,79,0.1); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 18px; justify-content: flex-end; }
+
+  @media (max-width: 500px) {
+    th, td { padding: 8px 7px; font-size: 0.8rem; }
+    .round-score-input { width: 52px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="suit-row">♠ ♥ ♦ ♣</div>
+    <h1>Six Handed Rummy</h1>
+    <p class="subtitle">Three decks · Six rounds · One winner</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('setup')">Setup</button>
+    <button class="tab" onclick="showTab('game')">Scoreboard</button>
+    <button class="tab" onclick="showTab('archive')">Archive</button>
+  </div>
+
+  <!-- SETUP -->
+  <div class="panel active" id="panel-setup">
+    <div class="card">
+      <div class="card-title">♠ New Game — Six Handed Rummy</div>
+
+      <div class="field-row">
+        <label class="field-label" for="loc-input">📍 Location</label>
+        <div style="position:relative">
+          <input class="field-input" id="loc-input" type="text"
+            placeholder="e.g. Gran's house, The Anchor, Campsite…" maxlength="80"
+            autocomplete="off"
+            oninput="onLocInput()"
+            onblur="closeLocAutocomplete()"
+            onkeydown="onLocKeydown(event)">
+          <div class="autocomplete-list" id="loc-ac" style="display:none"></div>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label class="field-label" for="notes-input">📝 Notes</label>
+        <textarea class="field-input field-textarea" id="notes-input"
+          placeholder="Optional notes about this game…" maxlength="500"></textarea>
+      </div>
+
+      <div class="players-label">Players</div>
+      <div class="player-list" id="player-list"></div>
+      <button class="add-player-btn" id="add-player-btn" onclick="addPlayer()">＋ Add a player</button>
+
+      <button class="btn btn-green" onclick="startGame()">▶ Start Game</button>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div class="panel" id="panel-game">
+    <div class="legend" id="game-legend"></div>
+
+    <div class="round-header">
+      <span class="round-title" id="round-title">Round 1 of 6</span>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="dealer-badge" id="dealer-badge" style="display:none">
+          <span class="card-icon">🃏</span> <span id="dealer-name"></span> deals
+        </span>
+        <div class="round-pips" id="round-pips"></div>
+      </div>
+    </div>
+
+    <div class="score-table-wrap">
+      <table>
+        <thead id="score-thead"></thead>
+        <tbody id="score-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Round description -->
+    <div class="round-objective" id="round-objective" style="display:none"></div>
+
+    <!-- Location strip -->
+    <div class="notes-strip" id="location-strip" style="display:none">
+      <span class="notes-strip-label">📍 Location</span>
+      <span class="notes-strip-text" id="location-strip-text"></span>
+    </div>
+
+    <!-- Notes strip -->
+    <div class="notes-strip" id="notes-strip" style="display:none">
+      <span class="notes-strip-label">📝 Notes</span>
+      <span class="notes-strip-text" id="notes-strip-text"></span>
+      <button class="notes-edit-btn" onclick="openNotesModal()">✎ Edit</button>
+    </div>
+
+  </div>
+
+  <!-- ARCHIVE -->
+  <div class="panel" id="panel-archive">
+    <div id="archive-list"></div>
+  </div>
+
+</div>
+
+<!-- EDIT ROUND MODAL -->
+<div class="modal-overlay" id="edit-modal" onclick="maybeCloseModal(event,'edit-modal')">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Edit Round</div>
+    <div class="modal-hint" id="modal-hint"></div>
+    <div id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('edit-modal')">Cancel</button>
+      <button class="btn btn-green btn-sm" onclick="saveModal()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT NOTES MODAL -->
+<div class="modal-overlay" id="notes-modal" onclick="maybeCloseModal(event,'notes-modal')">
+  <div class="modal">
+    <div class="modal-title">Edit Notes</div>
+    <div class="modal-hint">Update notes for this game.</div>
+    <textarea class="modal-textarea" id="notes-modal-text" placeholder="Notes…" maxlength="500"></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('notes-modal')">Cancel</button>
+      <button class="btn btn-green btn-sm" onclick="saveNotes()">Save Notes</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY_GAME = 'six_rummy_game';
+const KEY_ARCH = 'six_rummy_archive';
+
+let state = null;
+let editingRound = null;
+let playerCount = 0;
+
+// Round objectives — 6 rounds (Rummy Sevens Rd6 dropped, Rd7 becomes Rd6)
+const ROUND_OBJECTIVES = [
+  'A group of three and a run of four',
+  'Two groups of four',
+  'Two groups of three and a run of four',
+  'Three groups of three',
+  'Two runs of four',
+  'Two groups of three and a run of four — All out'
+];
+
+// ── Boot ──
+initSetup();
+loadGame();
+renderArchive();
+
+// ── Scroll focused input clear of the on-screen keyboard ──
+// Uses visualViewport when available (iOS 13+, Android Chrome) so we know
+// the actual visible area after the keyboard appears. Falls back to a simple
+// window scroll for older browsers.
+// Runs on both focusin (field tap) and visualViewport resize (keyboard appears/shifts).
+
+function scrollFieldIntoView(el) {
+  if (!el || !['INPUT','TEXTAREA'].includes(el.tagName)) return;
+  // Place the focused field 90px from the top of the visible area —
+  // high enough that the dropdown (which opens upward) is fully visible,
+  // and rows below are visible above the keyboard.
+  const TOP_OFFSET = 90;
+
+  if (window.visualViewport) {
+    const vv = window.visualViewport;
+    const rect = el.getBoundingClientRect();
+    const elTop = rect.top - vv.offsetTop;
+    // Scroll whenever field isn't already sitting at TOP_OFFSET (±20px tolerance)
+    if (Math.abs(elTop - TOP_OFFSET) > 20) {
+      window.scrollBy({ top: elTop - TOP_OFFSET, behavior: 'smooth' });
+    }
+  } else {
+    const rect = el.getBoundingClientRect();
+    const targetY = window.scrollY + rect.top - 90;
+    window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
+  }
+}
+
+let _focusedEl = null;
+
+document.addEventListener('focusin', e => {
+  _focusedEl = e.target;
+  if (!['INPUT','TEXTAREA'].includes(_focusedEl.tagName)) return;
+  // Short delay so keyboard has started rising before we measure
+  setTimeout(() => scrollFieldIntoView(_focusedEl), 150);
+});
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', () => {
+    // Keyboard just fully appeared or resized — re-position active field
+    if (_focusedEl) scrollFieldIntoView(_focusedEl);
+  });
+}
+
+// ── Setup ──
+function initSetup() {
+  playerCount = 0;
+  document.getElementById('player-list').innerHTML = '';
+  document.getElementById('loc-input').value = '';
+  document.getElementById('notes-input').value = '';
+  addPlayer(); addPlayer(); addPlayer();
+}
+
+function addPlayer() {
+  if (playerCount >= 10) return;
+  playerCount++;
+  const n = playerCount;
+  const list = document.getElementById('player-list');
+  const row = document.createElement('div');
+  row.className = 'player-row';
+  row.id = `prow-${n}`;
+  row.innerHTML = `
+    <div class="player-num-badge">${n}</div>
+    <div class="player-input-wrap" id="pwrap-${n}">
+      <input class="player-input" id="p${n}" type="text" placeholder="Player ${n}" maxlength="22"
+        autocomplete="off"
+        oninput="onPlayerInput(${n})"
+        onblur="closeAutocomplete(${n})"
+        onkeydown="onPlayerKeydown(event,${n})">
+      <div class="autocomplete-list" id="pac-${n}" style="display:none"></div>
+    </div>
+    ${n > 2
+      ? `<button class="remove-player-btn" onclick="removePlayer(${n})" title="Remove">×</button>`
+      : '<div style="width:28px"></div>'}`;
+  list.appendChild(row);
+  document.getElementById('add-player-btn').disabled = playerCount >= 10;
+  document.getElementById('p' + n).focus();
+}
+
+function removePlayer(n) {
+  document.getElementById('prow-' + n)?.remove();
+  renumberPlayers();
+  document.getElementById('add-player-btn').disabled = false;
+}
+
+function renumberPlayers() {
+  const rows = document.querySelectorAll('.player-row');
+  playerCount = rows.length;
+  rows.forEach((row, i) => {
+    const num = i + 1;
+    row.id = `prow-${num}`;
+    const badge = row.querySelector('.player-num-badge');
+    if (badge) badge.textContent = num;
+    const wrap = row.querySelector('.player-input-wrap');
+    if (wrap) wrap.id = `pwrap-${num}`;
+    const input = row.querySelector('.player-input');
+    if (input) {
+      input.id = `p${num}`;
+      if (!input.value) input.placeholder = `Player ${num}`;
+      input.setAttribute('oninput', `onPlayerInput(${num})`);
+      input.setAttribute('onblur', `closeAutocomplete(${num})`);
+      input.setAttribute('onkeydown', `onPlayerKeydown(event,${num})`);
+    }
+    const ac = row.querySelector('.autocomplete-list');
+    if (ac) ac.id = `pac-${num}`;
+    const btn = row.querySelector('.remove-player-btn');
+    if (btn) btn.setAttribute('onclick', `removePlayer(${num})`);
+  });
+}
+
+function getSetupPlayers() {
+  return Array.from(document.querySelectorAll('.player-row'))
+    .map(row => row.querySelector('.player-input')?.value.trim())
+    .filter(Boolean);
+}
+
+// ── Autocomplete helpers ──
+function getPreviousPlayers() {
+  try {
+    const arch = JSON.parse(localStorage.getItem(KEY_ARCH) || '[]');
+    const names = new Set();
+    arch.forEach(g => g.players.forEach(p => names.add(p)));
+    return [...names].sort((a,b) => a.localeCompare(b));
+  } catch(e) { return []; }
+}
+
+function getPreviousLocations() {
+  try {
+    const arch = JSON.parse(localStorage.getItem(KEY_ARCH) || '[]');
+    const locs = new Set();
+    arch.forEach(g => { if (g.location) locs.add(g.location); });
+    return [...locs].sort((a,b) => a.localeCompare(b));
+  } catch(e) { return []; }
+}
+
+let locAcIdx = -1;
+
+function onLocInput() {
+  const input = document.getElementById('loc-input');
+  const list  = document.getElementById('loc-ac');
+  if (!input || !list) return;
+  const val = input.value.trim().toLowerCase();
+  if (!val) { list.style.display = 'none'; return; }
+
+  const matches = getPreviousLocations().filter(loc =>
+    loc.toLowerCase().includes(val)
+  );
+
+  if (!matches.length) { list.style.display = 'none'; return; }
+
+  locAcIdx = -1;
+  list.innerHTML = matches.map(loc =>
+    `<div class="autocomplete-item"
+      onmousedown="pickLocAutocomplete('${loc.replace(/'/g,"\\'")}')">
+      📍 ${loc}
+    </div>`
+  ).join('');
+  list.style.display = 'block';
+}
+
+function pickLocAutocomplete(loc) {
+  const input = document.getElementById('loc-input');
+  const list  = document.getElementById('loc-ac');
+  if (input) input.value = loc;
+  if (list)  list.style.display = 'none';
+  locAcIdx = -1;
+}
+
+function closeLocAutocomplete() {
+  setTimeout(() => {
+    const list = document.getElementById('loc-ac');
+    if (list) list.style.display = 'none';
+    locAcIdx = -1;
+  }, 150);
+}
+
+function onLocKeydown(e) {
+  const list = document.getElementById('loc-ac');
+  if (!list || list.style.display === 'none') return;
+  const items = list.querySelectorAll('.autocomplete-item');
+  if (!items.length) return;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    locAcIdx = Math.min(locAcIdx + 1, items.length - 1);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    locAcIdx = Math.max(locAcIdx - 1, -1);
+  } else if (e.key === 'Enter' && locAcIdx >= 0) {
+    e.preventDefault();
+    items[locAcIdx].dispatchEvent(new MouseEvent('mousedown'));
+    return;
+  } else if (e.key === 'Escape') {
+    list.style.display = 'none'; locAcIdx = -1; return;
+  } else { return; }
+  items.forEach((item, i) => {
+    item.style.background = i === locAcIdx ? 'var(--green-light)' : '';
+    item.style.color = i === locAcIdx ? 'var(--green)' : '';
+  });
+}
+
+let acSelectedIdx = -1;
+
+function onPlayerInput(n) {
+  const input = document.getElementById('p' + n);
+  const list  = document.getElementById('pac-' + n);
+  if (!input || !list) return;
+  const val = input.value.trim().toLowerCase();
+  if (!val) { list.style.display = 'none'; return; }
+
+  // Get names already entered in other fields
+  const taken = new Set(
+    Array.from(document.querySelectorAll('.player-input'))
+      .filter(el => el.id !== 'p' + n)
+      .map(el => el.value.trim().toLowerCase())
+  );
+
+  const matches = getPreviousPlayers().filter(name =>
+    name.toLowerCase().startsWith(val) && !taken.has(name.toLowerCase())
+  );
+
+  if (!matches.length) { list.style.display = 'none'; return; }
+
+  acSelectedIdx = -1;
+  list.innerHTML = matches.map((name, i) =>
+    `<div class="autocomplete-item" data-idx="${i}"
+      onmousedown="pickAutocomplete(${n},'${name.replace(/'/g,"\\'")}')">
+      ${name}
+    </div>`
+  ).join('');
+  list.style.display = 'block';
+}
+
+function pickAutocomplete(n, name) {
+  const input = document.getElementById('p' + n);
+  const list  = document.getElementById('pac-' + n);
+  if (input) input.value = name;
+  if (list)  list.style.display = 'none';
+  acSelectedIdx = -1;
+}
+
+function closeAutocomplete(n) {
+  // Small delay so mousedown on item fires first
+  setTimeout(() => {
+    const list = document.getElementById('pac-' + n);
+    if (list) list.style.display = 'none';
+    acSelectedIdx = -1;
+  }, 150);
+}
+
+function onPlayerKeydown(e, n) {
+  const list = document.getElementById('pac-' + n);
+  if (!list || list.style.display === 'none') return;
+  const items = list.querySelectorAll('.autocomplete-item');
+  if (!items.length) return;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    acSelectedIdx = Math.min(acSelectedIdx + 1, items.length - 1);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    acSelectedIdx = Math.max(acSelectedIdx - 1, -1);
+  } else if (e.key === 'Enter' && acSelectedIdx >= 0) {
+    e.preventDefault();
+    items[acSelectedIdx].dispatchEvent(new MouseEvent('mousedown'));
+    return;
+  } else if (e.key === 'Escape') {
+    list.style.display = 'none'; acSelectedIdx = -1; return;
+  } else { return; }
+  items.forEach((item, i) => {
+    item.style.background = i === acSelectedIdx ? 'var(--green-light)' : '';
+    item.style.color = i === acSelectedIdx ? 'var(--green)' : '';
+  });
+}
+
+// ── Start game ──
+function startGame() {
+  const loc   = document.getElementById('loc-input').value.trim();
+  const notes = document.getElementById('notes-input').value.trim();
+  const players = getSetupPlayers();
+  if (players.length < 2) { showToast('Enter at least 2 player names'); return; }
+
+  state = {
+    players,
+    location: loc,
+    notes,
+    rounds: Array.from({length: 6}, () => Array(players.length).fill(null)),
+    currentRound: 0,
+    startedAt: Date.now()
+  };
+  saveGame();
+  showTab('game');
+  renderGame();
+}
+
+// ── Scoring — no zero bonus, scores entered are taken as-is ──
+function effectiveScore(r, pi) {
+  const raw = state.rounds[r][pi];
+  if (raw === null) return null;
+  return Number(raw);
+}
+
+function calcTotals() {
+  return state.players.map((_, pi) =>
+    state.rounds.slice(0, state.currentRound).reduce((sum, _, r) => {
+      const e = effectiveScore(r, pi);
+      return e === null ? sum : sum + e;
+    }, 0)
+  );
+}
+
+// ── Render scoreboard ──
+function renderGame() {
+  if (!state) return;
+  const { players, rounds, currentRound, notes, location } = state;
+  const n = players.length;
+
+  // Legend hidden — rule communicated via round objective strip
+  document.getElementById('game-legend').style.display = 'none';
+
+  // Location strip
+  const locStrip = document.getElementById('location-strip');
+  const locStripText = document.getElementById('location-strip-text');
+  if (location && location.trim()) {
+    locStripText.textContent = location.trim();
+    locStrip.style.display = 'flex';
+  } else {
+    locStrip.style.display = 'none';
+  }
+
+  // Notes strip
+  const strip = document.getElementById('notes-strip');
+  const stripText = document.getElementById('notes-strip-text');
+  if (notes && notes.trim()) {
+    stripText.textContent = notes.trim();
+    strip.style.display = 'flex';
+  } else {
+    strip.style.display = 'none';
+  }
+
+  // Dealer badge — rotates each round, player[0] deals round 0
+  const dealerBadge = document.getElementById('dealer-badge');
+  const dealerName  = document.getElementById('dealer-name');
+  if (currentRound < 6) {
+    const dealerIdx = currentRound % n;
+    dealerName.textContent = players[dealerIdx];
+    dealerBadge.style.display = 'inline-flex';
+  } else {
+    dealerBadge.style.display = 'none';
+  }
+
+  // Pips
+  const pips = document.getElementById('round-pips');
+  pips.innerHTML = '';
+  for (let r = 0; r < 6; r++) {
+    const p = document.createElement('div');
+    p.className = 'pip' + (r < currentRound ? ' done' : r === currentRound ? ' current' : '');
+    pips.appendChild(p);
+  }
+
+  document.getElementById('round-title').textContent =
+    currentRound < 6 ? `Round ${currentRound + 1} of 6` : '🏆 Game Complete!';
+
+  const totals = calcTotals();
+  const minTotal = currentRound > 0 ? Math.min(...totals) : Infinity;
+
+  // Table header — mark current round column, show dealer initials
+  const dealerIdx = currentRound < 6 ? currentRound % n : -1;
+  document.getElementById('score-thead').innerHTML =
+    '<tr><th class="player-th">Player</th>' +
+    Array.from({length:6}, (_,r) => {
+      const isCurrent = currentRound < 6 && r === currentRound;
+      const dealer = isCurrent ? `<br><small style="font-weight:400;font-size:0.65rem;opacity:0.85">🃏 ${players[dealerIdx]?.split(' ')[0]}</small>` : '';
+      return `<th${isCurrent ? ' class="current-col"' : ''}>R${r+1}${dealer}</th>`;
+    }).join('') +
+    '<th>Total</th></tr>';
+
+  const tbody = document.getElementById('score-tbody');
+  tbody.innerHTML = '';
+
+  // Player rows
+  players.forEach((name, pi) => {
+    const tr = document.createElement('tr');
+    let html = `<td class="player-td">${name}</td>`;
+
+    for (let r = 0; r < 6; r++) {
+      if (r < currentRound) {
+        const raw = rounds[r][pi];
+        if (Number(raw) === 0) {
+          html += `<td class="winner-star">★<br><small style="font-size:0.68rem;font-weight:400;color:var(--gold-light)">0</small></td>`;
+        } else {
+          html += `<td>${raw}</td>`;
+        }
+      } else if (r === currentRound && currentRound < 6) {
+        const val = rounds[r][pi] !== null ? rounds[r][pi] : '';
+        html += `<td class="entry-td current-col">
+          <input class="round-score-input" type="number" min="0" max="9999"
+            inputmode="numeric" id="s${r}_${pi}" value="${val}" placeholder="—"
+            oninput="onScoreInput(${r},${pi},this.value)">
+        </td>`;
+      } else {
+        html += '<td style="color:#ccc">—</td>';
+      }
+    }
+
+    const t = totals[pi];
+    const isLeader = currentRound > 0 && t === minTotal;
+    html += `<td class="total-cell${isLeader ? ' leader' : ''}">${currentRound > 0 ? t : '—'}</td>`;
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  });
+
+  // Edit buttons row for confirmed rounds
+  if (currentRound > 0) {
+    const er = document.createElement('tr');
+    let eHtml = `<td class="player-td" style="font-size:0.76rem;color:var(--muted);font-style:italic;font-weight:400;background:var(--surface)">Edit</td>`;
+    for (let r = 0; r < 6; r++) {
+      eHtml += r < currentRound
+        ? `<td style="text-align:center"><button class="edit-round-btn" onclick="openEditModal(${r})">✎</button></td>`
+        : '<td></td>';
+    }
+    eHtml += '<td style="background:var(--surface)"></td>';
+    er.innerHTML = eHtml;
+    tbody.appendChild(er);
+  }
+
+  // Confirm button — floats under the current round column
+  if (currentRound < 6) {
+    const cr = document.createElement('tr');
+    let crHtml = `<td style="border-top:none;background:var(--surface2);box-shadow:2px 0 4px rgba(0,0,0,0.06)"></td>`;
+    for (let r = 0; r < 6; r++) {
+      if (r === currentRound) {
+        crHtml += `<td class="current-col" style="text-align:center;white-space:nowrap;padding:8px 6px;background:#fffef0">
+          <button class="btn btn-green btn-sm" onclick="confirmRound()">✓ R${currentRound + 1}</button>
+        </td>`;
+      } else {
+        crHtml += `<td style="border-top:none;background:var(--surface2)"></td>`;
+      }
+    }
+    crHtml += `<td style="border-top:none;background:var(--surface2);box-shadow:-2px 0 4px rgba(0,0,0,0.06)"></td>`;
+    cr.innerHTML = crHtml;
+    tbody.appendChild(cr);
+  } else {
+    renderGameOver(tbody, totals, players);
+  }
+
+  // Objective strip — full width below the scoring unit
+  const objEl = document.getElementById('round-objective');
+  if (currentRound < 6) {
+    objEl.innerHTML = `<span>Rd${currentRound + 1} &mdash;</span> <span class="obj-text">${ROUND_OBJECTIVES[currentRound]}</span>`;
+    objEl.style.display = 'block';
+  } else {
+    objEl.style.display = 'none';
+  }
+
+  // Scroll table to top of screen, position current column, then focus player 1
+  requestAnimationFrame(() => {
+    positionCurrentCol();
+    if (currentRound < 6) {
+      const tableWrap = document.querySelector('.score-table-wrap');
+      if (tableWrap) {
+        const tableTop = window.scrollY + tableWrap.getBoundingClientRect().top;
+        window.scrollTo({ top: Math.max(0, tableTop - 8), behavior: 'smooth' });
+      }
+      const firstInput = document.getElementById(`s${currentRound}_0`);
+      if (firstInput) {
+        _focusedEl = firstInput;
+        firstInput.focus({ preventScroll: true });
+      }
+    }
+  });
+}
+
+function onScoreInput(r, pi, val) {
+  if (!state) return;
+  state.rounds[r][pi] = val === '' ? null : Number(val);
+  saveGame();
+}
+
+function confirmRound() {
+  if (!state) return;
+  const r = state.currentRound;
+  const n = state.players.length;
+
+  for (let pi = 0; pi < n; pi++) {
+    const el = document.getElementById(`s${r}_${pi}`);
+    if (el) state.rounds[r][pi] = el.value === '' ? null : Number(el.value);
+    if (state.rounds[r][pi] === null || isNaN(state.rounds[r][pi]) || state.rounds[r][pi] < 0) {
+      showToast(`Enter a valid score for ${state.players[pi]}`); return;
+    }
+  }
+
+  const zeros = state.rounds[r].filter(s => s === 0).length;
+  if (zeros === 0) { showToast('One player must have scored 0 to win the round'); return; }
+  if (zeros > 1)   { showToast('Only one player can score 0 per round'); return; }
+
+  state.currentRound++;
+  saveGame();
+  if (state.currentRound === 6) archiveGame();
+  renderGame();
+  showToast(state.currentRound < 6 ? `Round ${r + 1} confirmed!` : '🎉 Game complete — saved to archive!');
+}
+
+// Scroll the current round column into view (centred between the two sticky cols)
+function positionCurrentCol() {
+  const wrap = document.querySelector('.score-table-wrap');
+  if (!wrap) return;
+  const currentTh = wrap.querySelector('th.current-col');
+  if (!currentTh) return;
+  // Scroll so the current column is visible, with padding for the sticky Player column
+  const thead = wrap.querySelector('thead tr');
+  const playerW = thead ? thead.querySelector('th')?.offsetWidth || 0 : 0;
+  const cellLeft = currentTh.offsetLeft;
+  const cellW = currentTh.offsetWidth;
+  const wrapW = wrap.clientWidth;
+  // Target: centre of the cell sits at centre of the non-sticky area
+  const target = cellLeft - playerW - (wrapW - playerW) / 2 + cellW / 2;
+  wrap.scrollLeft = Math.max(0, target);
+}
+
+function renderGameOver(tbody, totals, players) {
+  const sorted = players.map((n,i) => ({n, t: totals[i]})).sort((a,b) => a.t - b.t);
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td colspan="9" style="padding:16px;background:var(--green-light)">
+    <div style="font-family:'Playfair Display',serif;color:var(--green);font-size:1.15rem;margin-bottom:10px">🏆 Final Standings</div>
+    ${sorted.map((p, rank) => `
+      <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
+        <span class="standing-badge badge-${Math.min(rank+1,4)}">${['🥇','🥈','🥉'][rank] || rank+1}</span>
+        <span style="flex:1;font-size:0.93rem;font-weight:${rank===0?'700':'400'}">${p.n}</span>
+        <span style="font-weight:700;color:${rank===0?'var(--green)':'var(--ink2)'}">${p.t} pts</span>
+      </div>`).join('')}
+    <div style="margin-top:14px;text-align:right">
+      <button class="btn btn-green btn-sm" onclick="askNewGame()">↺ New Game</button>
+    </div>
+  </td>`;
+  tbody.appendChild(tr);
+}
+
+// ── Edit Round Modal ──
+function openEditModal(r) {
+  if (!state) return;
+  editingRound = r;
+  const n = state.players.length;
+  document.getElementById('modal-title').textContent = `Edit Round ${r + 1}`;
+  document.getElementById('modal-hint').innerHTML =
+    `Enter the corrected scores for each player.`;
+  let html = '';
+  state.players.forEach((name, pi) => {
+    const raw = state.rounds[r][pi] ?? '';
+    html += `<div class="modal-player-row">
+      <span class="modal-player-name">${name}</span>
+      <input class="modal-input" type="number" min="0" max="9999"
+        id="medit_${pi}" value="${raw}" placeholder="pts">
+    </div>`;
+  });
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('edit-modal').classList.add('show');
+}
+
+function saveModal() {
+  if (editingRound === null || !state) return;
+  const r = editingRound;
+  const n = state.players.length;
+  const newScores = [];
+  for (let pi = 0; pi < n; pi++) {
+    const val = document.getElementById('medit_' + pi)?.value;
+    const num = Number(val);
+    if (val === '' || isNaN(num) || num < 0) {
+      showToast(`Enter a valid score for ${state.players[pi]}`); return;
+    }
+    newScores.push(num);
+  }
+  const zeros = newScores.filter(s => s === 0).length;
+  if (zeros === 0) { showToast('One player must have scored 0 to win the round'); return; }
+  if (zeros > 1)   { showToast('Only one player can score 0 per round'); return; }
+  newScores.forEach((s, pi) => state.rounds[r][pi] = s);
+  if (state.currentRound === 6) updateArchive();
+  saveGame();
+  closeModal('edit-modal');
+  renderGame();
+  showToast(`Round ${r + 1} updated!`);
+}
+
+// ── Notes Modal ──
+function openNotesModal() {
+  if (!state) return;
+  document.getElementById('notes-modal-text').value = state.notes || '';
+  document.getElementById('notes-modal').classList.add('show');
+}
+
+function saveNotes() {
+  if (!state) return;
+  state.notes = document.getElementById('notes-modal-text').value.trim();
+  if (state.currentRound === 6) updateArchive();
+  saveGame();
+  closeModal('notes-modal');
+  renderGame();
+  showToast('Notes saved');
+}
+
+// ── Generic modal helpers ──
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+  if (id === 'edit-modal') editingRound = null;
+}
+function maybeCloseModal(e, id) {
+  if (e.target === document.getElementById(id)) closeModal(id);
+}
+
+// ── Archive ──
+function archiveGame() {
+  if (!state) return;
+  let arch = [];
+  try { arch = JSON.parse(localStorage.getItem(KEY_ARCH) || '[]'); } catch(e){}
+
+  const totals = calcTotals();
+  const winnerIdx = totals.indexOf(Math.min(...totals));
+  const now = new Date();
+
+  // Format: "07 Apr 2026 · 21:34"
+  const dateStr = now.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+  const timeStr = now.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+
+  arch.push({                          // push (not unshift) — oldest at end when displayed in reverse
+    id: state.startedAt,
+    timestamp: now.getTime(),          // for reliable sort
+    date: `${dateStr} · ${timeStr}`,
+    location: state.location || '',
+    notes: state.notes || '',
+    players: [...state.players],
+    rounds: state.rounds.map(r => [...r]),
+    totals,
+    gameWinner: state.players[winnerIdx]
+  });
+
+  // Keep sorted oldest first (ascending timestamp)
+  arch.sort((a, b) => a.timestamp - b.timestamp);
+  localStorage.setItem(KEY_ARCH, JSON.stringify(arch));
+}
+
+function updateArchive() {
+  let arch = [];
+  try { arch = JSON.parse(localStorage.getItem(KEY_ARCH) || '[]'); } catch(e){}
+  const idx = arch.findIndex(g => g.id === state.startedAt);
+  if (idx === -1) return;
+  const totals = calcTotals();
+  const winnerIdx = totals.indexOf(Math.min(...totals));
+  arch[idx] = {
+    ...arch[idx],
+    notes: state.notes || '',
+    rounds: state.rounds.map(r => [...r]),
+    totals,
+    gameWinner: state.players[winnerIdx]
+  };
+  localStorage.setItem(KEY_ARCH, JSON.stringify(arch));
+}
+
+function renderArchive() {
+  let arch = [];
+  try { arch = JSON.parse(localStorage.getItem(KEY_ARCH) || '[]'); } catch(e){}
+  const list = document.getElementById('archive-list');
+
+  if (!arch.length) {
+    list.innerHTML = '<div class="archive-empty">No completed games yet.<br>Finish a game to see it here.</div>';
+    return;
+  }
+
+  // Display newest at top — reverse the sorted-ascending array for display
+  const display = [...arch].reverse();
+
+  list.innerHTML = display.map((g, gi) => {
+    const minTotal = Math.min(...g.totals);
+
+    // Sort players by total ascending (winner first)
+    const sortedPlayers = g.players
+      .map((name, pi) => ({ name, pi, total: g.totals[pi] }))
+      .sort((a, b) => a.total - b.total);
+
+    const tableRows = sortedPlayers.map(({ name, pi }) => {
+      const rCells = g.rounds.map((rnd) => {
+        const raw = rnd[pi];
+        return Number(raw) === 0
+          ? `<td style="text-align:center;color:var(--gold);font-weight:700">★</td>`
+          : `<td style="text-align:center">${raw ?? '—'}</td>`;
+      }).join('');
+      const t = g.totals[pi];
+      return `<tr>
+        <td class="player-td">${name}</td>
+        ${rCells}
+        <td style="text-align:center;font-weight:700;color:${t===minTotal?'var(--green)':'var(--ink2)'}">${t}</td>
+      </tr>`;
+    }).join('');
+
+    const locStr = g.location ? `<span>📍 ${g.location}</span>` : '';
+    const notesHtml = g.notes ? `<div class="archive-notes">📝 ${g.notes}</div>` : '';
+
+    return `<div class="archive-game" id="ag${gi}">
+      <div class="archive-header" onclick="toggleArchive(${gi})">
+        <div>
+          <div class="archive-title">🏆 ${g.gameWinner}</div>
+          <div class="archive-meta" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px">
+            <span>🗓 ${g.date}</span>
+            ${locStr}
+            <span>· ${g.players.length} players</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <button class="delete-archive-btn" onclick="deleteArchive(${gi},event)">Delete</button>
+          <span class="archive-chevron">▼</span>
+        </div>
+      </div>
+      <div class="archive-body">
+        <div class="archive-winner-row">
+          <span class="archive-winner-label">Winner:</span>
+          <span class="archive-winner-name">🥇 ${g.gameWinner}</span>
+          ${g.location ? `<span class="archive-location" style="margin-left:auto">📍 ${g.location}</span>` : ''}
+        </div>
+        ${notesHtml}
+        <div style="overflow-x:auto;margin-top:12px">
+          <table style="min-width:360px;border-collapse:separate;border-spacing:0">
+            <thead><tr>
+              <th class="player-th">Player</th>
+              ${g.rounds.map((_,r) => `<th>R${r+1}</th>`).join('')}
+              <th>Total</th>
+            </tr></thead>
+            <tbody>${tableRows}</tbody>
+          </table>
+        </div>
+        <p style="font-size:0.72rem;color:var(--muted);margin-top:8px">
+          ★ = round winner (scored 0)
+        </p>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleArchive(gi) { document.getElementById('ag' + gi).classList.toggle('open'); }
+
+function deleteArchive(gi, e) {
+  e.stopPropagation();
+  if (!confirm('Delete this game from the archive?')) return;
+  let arch = [];
+  try { arch = JSON.parse(localStorage.getItem(KEY_ARCH) || '[]'); } catch(e){}
+  // gi is display index (newest first), so map back to storage index
+  const display = [...arch].reverse();
+  const storageIdx = arch.findIndex(g => g.id === display[gi].id);
+  if (storageIdx !== -1) arch.splice(storageIdx, 1);
+  localStorage.setItem(KEY_ARCH, JSON.stringify(arch));
+  renderArchive();
+  showToast('Game deleted');
+}
+
+// ── New game ──
+function askNewGame() {
+  showTab('setup');
+  initSetup();
+  // Scroll to top and focus location field
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => {
+    const loc = document.getElementById('loc-input');
+    if (loc) { _focusedEl = loc; loc.focus(); }
+  }, 100);
+}
+
+function confirmNewGame() {
+  if (state && state.currentRound > 0) archiveGame();
+  localStorage.removeItem(KEY_GAME);
+  state = null;
+  showTab('setup');
+  initSetup();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => {
+    const loc = document.getElementById('loc-input');
+    if (loc) { _focusedEl = loc; loc.focus(); }
+  }, 100);
+}
+
+// ── Persistence ──
+function saveGame() { if (state) localStorage.setItem(KEY_GAME, JSON.stringify(state)); }
+function loadGame() {
+  try {
+    const s = localStorage.getItem(KEY_GAME);
+    if (s) { state = JSON.parse(s); renderGame(); }
+  } catch(e) { state = null; }
+}
+
+// ── Tabs ──
+function showTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  ['setup','game','archive'].forEach((t,i) =>
+    document.querySelectorAll('.tab')[i].classList.toggle('active', t === id));
+  if (id === 'game' && !state) { showTab('setup'); return; }
+  if (id === 'archive') renderArchive();
+}
+
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => t.classList.remove('show'), 2700);
+}
+</script>
+</body>
+</html>
