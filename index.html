@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -108,7 +109,8 @@
 
   /* ── Score Table ── */
   .score-table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 14px; box-shadow: var(--shadow); }
-  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); min-width: 360px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); min-width: 420px; }
+  .score-table-wrap { -webkit-overflow-scrolling: touch; }
   thead tr { background: var(--green); }
   th { font-family: 'Lato', sans-serif; font-weight: 700; font-size: 0.74rem; letter-spacing: 0.5px; text-transform: uppercase; color: rgba(255,255,255,0.9); padding: 11px 12px; text-align: center; white-space: nowrap; }
   th.player-th { text-align: left; }
@@ -120,32 +122,20 @@
   td.total-cell { font-weight: 700; font-size: 0.95rem; }
   td.leader { color: var(--green); font-weight: 700; }
 
-  /* ── Sticky first & last columns ── */
-  /* First column (Player) */
+  /* ── Column sizing ──
+     Sticky positioning removed: iOS Safari mis-renders position:sticky
+     inside an overflow-x container, hiding columns. The table scrolls
+     as one unit instead, which behaves consistently everywhere. */
   th:first-child, td:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 2;
+    min-width: 84px;
+    border-right: 2px solid rgba(0,0,0,0.08);
   }
-  th:first-child { background: var(--green); }
-  td:first-child { background: var(--surface); }
-  tr:nth-child(even) td:first-child { background: #faf8f5; }
-  tr:hover td:first-child { background: #f0f9f4; }
-
-  /* Last column (Total) */
   th:last-child, td:last-child {
-    position: sticky;
-    right: 0;
-    z-index: 2;
+    min-width: 56px;
+    border-left: 2px solid rgba(0,0,0,0.08);
   }
-  th:last-child { background: var(--green); }
-  td:last-child { background: var(--surface); }
-  tr:nth-child(even) td:last-child { background: #faf8f5; }
-  tr:hover td:last-child { background: #f0f9f4; }
-
-  /* Shadow divider on sticky columns when scrolled */
-  th:first-child, td:first-child { box-shadow: 2px 0 4px rgba(0,0,0,0.06); }
-  th:last-child,  td:last-child  { box-shadow: -2px 0 4px rgba(0,0,0,0.06); }
+  th:not(:first-child):not(:last-child),
+  td:not(:first-child):not(:last-child) { min-width: 54px; }
 
   /* ── Player autocomplete dropdown ── */
   .player-input-wrap { position: relative; flex: 1; }
@@ -271,6 +261,16 @@
 
   <!-- SETUP -->
   <div class="panel active" id="panel-setup">
+
+    <div id="resume-banner" style="display:none;background:#fff6e0;border:1px solid #e0c070;border-radius:12px;padding:16px;margin-bottom:14px">
+      <div style="font-size:0.98rem;color:#7a5800;font-weight:700;margin-bottom:6px">⏸️ Game in progress</div>
+      <div id="resume-details" style="font-size:0.85rem;color:#6b5a30;line-height:1.5;margin-bottom:12px"></div>
+      <div style="display:flex;gap:8px">
+        <button onclick="doResume()" style="flex:1;padding:11px;border-radius:9px;border:none;background:var(--green);color:#fff;font-family:'Lato',sans-serif;font-size:0.9rem;font-weight:700;cursor:pointer">Resume Game</button>
+        <button onclick="discardResume()" style="padding:11px 16px;border-radius:9px;border:1px solid #c9b280;background:transparent;color:#8a7340;font-family:'Lato',sans-serif;font-size:0.9rem;font-weight:700;cursor:pointer">Discard</button>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-title">♠ New Game — Six Handed Rummy</div>
 
@@ -348,6 +348,19 @@
 </div>
 
 <!-- EDIT ROUND MODAL -->
+<!-- DISCARD GAME MODAL -->
+<div class="modal-overlay" id="discard-modal" onclick="maybeCloseModal(event,'discard-modal')">
+  <div class="modal">
+    <div class="modal-title">Leave this game?</div>
+    <div class="modal-hint" id="discard-hint"></div>
+    <div class="modal-actions" style="flex-wrap:wrap;gap:8px">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('discard-modal')">Cancel</button>
+      <button class="btn btn-outline btn-sm" onclick="keepAndExit()">Keep &amp; Exit</button>
+      <button class="btn btn-green btn-sm" style="background:#b3261e" onclick="discardAndExit()">Discard Game</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="edit-modal" onclick="maybeCloseModal(event,'edit-modal')">
   <div class="modal">
     <div class="modal-title" id="modal-title">Edit Round</div>
@@ -376,6 +389,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
+const NUM_ROUNDS = 6;
 const KEY_GAME = 'six_rummy_game';
 const KEY_ARCH = 'six_rummy_archive';
 
@@ -687,6 +701,8 @@ function startGame() {
     startedAt: Date.now()
   };
   saveGame();
+  const rb = document.getElementById('resume-banner');
+  if (rb) rb.style.display = 'none';
   showTab('game');
   renderGame();
 }
@@ -1149,10 +1165,27 @@ function deleteArchive(gi, e) {
 }
 
 // ── New game ──
+function hasEnteredScores() {
+  if (!state || !state.rounds) return false;
+  return state.rounds.some(r => r.some(v => v !== null && v !== ''));
+}
+
 function askNewGame() {
+  // Nothing worth protecting — go straight to setup
+  if (!hasEnteredScores()) { goToSetup(); return; }
+
+  const played = state.rounds.filter(r => r.some(v => v !== null && v !== '')).length;
+  document.getElementById('discard-hint').innerHTML =
+    `<strong>${state.players.join(', ')}</strong><br>` +
+    `${played} of ${NUM_ROUNDS} rounds played.<br><br>` +
+    `<strong>Keep &amp; Exit</strong> leaves the game saved so you can resume it later.<br>` +
+    `<strong>Discard Game</strong> deletes it permanently — it will not be saved or archived.`;
+  document.getElementById('discard-modal').classList.add('show');
+}
+
+function goToSetup() {
   showTab('setup');
   initSetup();
-  // Scroll to top and focus location field
   window.scrollTo({ top: 0, behavior: 'smooth' });
   setTimeout(() => {
     const loc = document.getElementById('loc-input');
@@ -1160,27 +1193,78 @@ function askNewGame() {
   }, 100);
 }
 
-function confirmNewGame() {
-  if (state && state.currentRound > 0) archiveGame();
-  localStorage.removeItem(KEY_GAME);
+// Leave the game saved — the resume banner will offer it next time
+function keepAndExit() {
+  saveGame();
+  closeModal('discard-modal');
   state = null;
-  showTab('setup');
-  initSetup();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  setTimeout(() => {
-    const loc = document.getElementById('loc-input');
-    if (loc) { _focusedEl = loc; loc.focus(); }
-  }, 100);
+  goToSetup();
+  loadGame();          // re-show the resume banner
+  showToast('Game saved — resume it any time');
 }
+
+// Throw the game away entirely: not saved, not archived
+function discardAndExit() {
+  clearSavedGame();
+  closeModal('discard-modal');
+  state = null;
+  const rb = document.getElementById('resume-banner');
+  if (rb) rb.style.display = 'none';
+  goToSetup();
+  showToast('Game discarded');
+}
+
 
 // ── Persistence ──
-function saveGame() { if (state) localStorage.setItem(KEY_GAME, JSON.stringify(state)); }
-function loadGame() {
+function saveGame() {
+  if (!state) return;
   try {
-    const s = localStorage.getItem(KEY_GAME);
-    if (s) { state = JSON.parse(s); renderGame(); }
-  } catch(e) { state = null; }
+    state.savedAt = Date.now();
+    localStorage.setItem(KEY_GAME, JSON.stringify(state));
+  } catch(e) {}
 }
+
+function clearSavedGame() { try { localStorage.removeItem(KEY_GAME); } catch(e) {} }
+
+function getSavedGame() {
+  try { const s = localStorage.getItem(KEY_GAME); return s ? JSON.parse(s) : null; }
+  catch(e) { return null; }
+}
+
+// Show the resume banner instead of silently restoring, so a
+// half-finished game can be deliberately kept or discarded.
+function loadGame() {
+  const s = getSavedGame();
+  if (!s || !s.players || !s.players.length) return;
+  const when = s.savedAt
+    ? new Date(s.savedAt).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+    : 'earlier';
+  const roundTxt = s.currentRound >= 6 ? 'Complete' : `Round ${s.currentRound + 1} of 6`;
+  document.getElementById('resume-details').innerHTML =
+    `<strong>${s.players.join(', ')}</strong><br>${roundTxt}` +
+    `${s.location && s.location.trim() ? ' · 📍 ' + s.location.trim() : ''}<br>Saved ${when}`;
+  document.getElementById('resume-banner').style.display = 'block';
+}
+
+function doResume() {
+  const s = getSavedGame();
+  if (!s) return;
+  state = s;
+  document.getElementById('resume-banner').style.display = 'none';
+  renderGame();
+  showTab('game');
+}
+
+function discardResume() {
+  if (!confirm('Discard the saved game in progress?')) return;
+  clearSavedGame();
+  document.getElementById('resume-banner').style.display = 'none';
+}
+
+// Safety net — save whenever the page is backgrounded or closed
+window.addEventListener('pagehide', saveGame);
+window.addEventListener('beforeunload', saveGame);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') saveGame(); });
 
 // ── Tabs ──
 function showTab(id) {
